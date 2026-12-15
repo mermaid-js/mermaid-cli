@@ -1072,7 +1072,7 @@ async function run(
       if (/\.(md|markdown)$/.test(output)) {
         const outDefinition = definition.replace(
           mermaidChartsInMarkdownRegexGlobal,
-          (_mermaidMd) => {
+          (mermaidMd) => {
             // pop first image from front of array
             const { url, title, alt } =
               /**
@@ -1080,7 +1080,13 @@ async function run(
                * so we will never try to get too many objects from the array.
                * (aka `images.shift()` will never return `undefined`)
                */ (images.shift());
-            return markdownImage({ url, title, alt: alt || "diagram" });
+            // Preserve the opening fence's indentation so images stay in list items.
+            const indent = mermaidMd.slice(0, mermaidMd.search(/\S/));
+            // The match consumes the CR in CRLF but leaves the LF in the document.
+            const cr = mermaidMd.endsWith("\r") ? "\r" : "";
+            return (
+              indent + markdownImage({ url, title, alt: alt || "diagram" }) + cr
+            );
           },
         );
         await fs.promises.writeFile(output, outDefinition, "utf-8");

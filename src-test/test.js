@@ -705,6 +705,40 @@ describe("NodeJS API (import ... from '@mermaid-js/mermaid-cli')", () => {
       timeout,
     );
 
+    test.each([
+      ["LF", "\n"],
+      ["CRLF", "\r\n"],
+    ])(
+      "should keep the Markdown image in its list item with %s line endings",
+      async (label, eol) => {
+        const input = join(out, `steps-${label}.md`);
+        const output = join(out, `guide-${label}.md`);
+        const source = [
+          "1. Build",
+          "",
+          "   ```mermaid",
+          "   flowchart LR",
+          "   A --> B",
+          "   ```",
+          "",
+          "2. Deploy",
+        ].join(eol);
+        await fs.writeFile(input, source);
+        await run(input, output, { browser, limiter, quiet: true });
+
+        expect(await fs.readFile(output, "utf8")).toBe(
+          [
+            "1. Build",
+            "",
+            `   ![diagram](./guide-${label}-1.svg)`,
+            "",
+            "2. Deploy",
+          ].join(eol),
+        );
+      },
+      timeout,
+    );
+
     test.each(["svg", "png", "pdf"])(
       "should write %s from .mmd input",
       async (format) => {
