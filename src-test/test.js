@@ -636,9 +636,9 @@ describe("NodeJS API (import ... from '@mermaid-js/mermaid-cli')", () => {
         // files should exist, and they should be SVGs
         await Promise.all(
           expectedOutputSvgs.map(async (expectedOutputSvg) => {
-            // markdown file should point to png relative to md file
+            // Markdown links use forward slashes even on Windows.
             expect(markdownFile).toContain(
-              relative("test-output", expectedOutputSvg),
+              `(${expectedOutputSvg.replace("test-output/", "./")})`,
             );
 
             const svgFile = await fs.readFile(expectedOutputSvg, {
@@ -646,6 +646,37 @@ describe("NodeJS API (import ... from '@mermaid-js/mermaid-cli')", () => {
             });
             expect(svgFile).toMatch(/^<svg/);
           }),
+        );
+      },
+      timeout,
+    );
+
+    test.each([
+      ["Getting Started", undefined, "./Getting%20Started-1.svg"],
+      [
+        "Guide)",
+        "my diagrams/#1%20",
+        "./my%20diagrams/%231%2520/Guide%29-1.svg",
+      ],
+    ])(
+      "should percent-encode the Markdown image link for %s without renaming the file",
+      async (name, directory, link) => {
+        const output = join(out, `${name}.md`);
+        const artefacts = directory && join(out, directory);
+        if (artefacts) {
+          await fs.mkdir(artefacts, { recursive: true });
+        }
+        await run("test-positive/crlf-detect.md", output, {
+          browser,
+          limiter,
+          quiet: true,
+          artefacts,
+        });
+
+        const svg = join(artefacts ?? out, `${name}-1.svg`);
+        expectBytesAreFormat(await fs.readFile(svg), "svg");
+        expect(await fs.readFile(output, "utf8")).toContain(
+          `![diagram](${link})`,
         );
       },
       timeout,
