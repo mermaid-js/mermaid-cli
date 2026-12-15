@@ -910,8 +910,15 @@ async function renderMermaid(
  * @param {MarkdownImageProps} params - Parameters.
  * @returns {`![${string}](${string})`} The markdown image text.
  */
-function markdownImage({ url, title, alt }) {
-  // we can't use String.prototype.replaceAll since it's not supported in Node v14
+function markdownImage({ url: relativePath, title, alt }) {
+  // Use URL separators on every platform. encodeURIComponent leaves parentheses
+  // unescaped, but an unmatched parenthesis can break a Markdown link.
+  const url = `./${relativePath
+    .split(path.sep)
+    .map(encodeURIComponent)
+    .join("/")
+    .replaceAll("(", "%28")
+    .replaceAll(")", "%29")}`;
   const altEscaped = alt.replace(/[[\]\\]/g, "\\$&");
   if (title) {
     const titleEscaped = title.replace(/["\\]/g, "\\$&");
@@ -1036,7 +1043,10 @@ async function run(
           outputFile = path.resolve(artefacts, path.basename(outputFile));
         }
 
-        const outputFileRelative = `./${path.relative(path.dirname(path.resolve(output)), path.resolve(outputFile))}`;
+        const outputFileRelative = path.relative(
+          path.dirname(path.resolve(output)),
+          path.resolve(outputFile),
+        );
 
         const imagePromise = limiter(
           async (browser, outputFormat) => {
@@ -1047,7 +1057,7 @@ async function run(
               parseMMDOptions,
             );
             await fs.promises.writeFile(outputFile, data);
-            info(` ✅ ${outputFileRelative}`);
+            info(` ✅ ./${outputFileRelative}`);
 
             return {
               url: outputFileRelative,
