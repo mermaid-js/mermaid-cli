@@ -203,17 +203,11 @@ export async function fontEmbedder({ document, svg }) {
   });
 
   for (const newCSS of await Promise.all(newCSSStyleSheets)) {
-    const originalStyleElement = svg.querySelector("style");
-    if (originalStyleElement === null) {
-      throw new Error("Failed to find original style element in SVG");
-    }
-    const newStyleElement = originalStyleElement.insertAdjacentElement(
-      "afterend",
-      document.createElementNS("http://www.w3.org/2000/svg", "style"),
+    const newStyleElement = document.createElementNS(
+      "http://www.w3.org/2000/svg",
+      "style",
     );
-    if (newStyleElement === null) {
-      throw new Error("Failed to create new style element for SVG");
-    }
     newStyleElement.textContent = newCSS;
+    svg.append(newStyleElement);
   }
 }

@@ -14,46 +14,12 @@ import { Interceptor } from "./puppeteerIntercept.js";
 // __dirname is not available in ESM modules by default
 const __dirname = url.fileURLToPath(new url.URL(".", import.meta.url));
 
-/**
- * ESM bundles. Our interceptor doesn't support loading ESM modules that load
- * other modules using relative paths, so these have to no `dependencies`.
- */
-const mermaidESMPath = path.resolve(
-  path.dirname(url.fileURLToPath(resolve("mermaid", import.meta.url))),
-  "mermaid.esm.mjs",
-);
-const zenumlESMPath = path.resolve(
-  path.dirname(
-    url.fileURLToPath(resolve("@mermaid-js/mermaid-zenuml", import.meta.url)),
-  ),
-  "mermaid-zenuml.esm.mjs",
+const mermaidESMPath = url.fileURLToPath(
+  resolve("@mermaid-js/mermaid-max/dist/mermaid-max.esm.mjs", import.meta.url),
 );
 const browserUtilsPath = url.fileURLToPath(
   resolve("./browser/fontEmbedder.js", import.meta.url),
 );
-
-/** @type {string | undefined} Path to `@mermaid-js/layout-tidy-tree`, if it is installed */
-let tidyTreeESMPath;
-try {
-  tidyTreeESMPath = path.resolve(
-    path.dirname(
-      url.fileURLToPath(
-        resolve("@mermaid-js/layout-tidy-tree", import.meta.url),
-      ),
-    ),
-    "mermaid-layout-tidy-tree.esm.mjs",
-  );
-} catch (error) {
-  if (
-    error instanceof Error &&
-    "code" in error &&
-    error.code === "ERR_MODULE_NOT_FOUND"
-  ) {
-    // optional dependency, this is normal
-  } else {
-    throw error;
-  }
-}
 
 /**
  * Prints an error to stderr, then closes with exit code 1
@@ -159,7 +125,7 @@ function parseCommanderFloat(value, _unused) {
  * List of themes.
  *
  * @see https://mermaid.js.org/config/schema-docs/config.html#theme
- * @satisfies{Array<import('mermaid').MermaidConfig['theme']>}
+ * @satisfies{Array<import('@mermaid-js/mermaid-max').MermaidConfig['theme']>}
  */
 const themes = [
   "base",
@@ -173,6 +139,9 @@ const themes = [
   "redux-dark",
   "redux-color",
   "redux-dark-color",
+  "classic",
+  "classic-dark",
+  "auto",
   "null",
 ];
 
@@ -515,7 +484,7 @@ async function cli() {
  * @property {number} [size] - The desired size (max width or height, depending on aspect ratio) of the created PNG.
  * @property {import("puppeteer").Viewport} [viewport] - Puppeteer viewport (e.g. `width`, `height`, `deviceScaleFactor`)
  * @property {string | "transparent"} [backgroundColor] - Background color.
- * @property {Parameters<import("mermaid")["default"]["initialize"]>[0]} [mermaidConfig] - Mermaid config.
+ * @property {import("@mermaid-js/mermaid-max").MaxInitializeConfig} [mermaidConfig] - Mermaid config.
  * @property {CustomFontCSS[]} [customFontCSS] - Custom CSS for embedding fonts. See {@link CustomFontCSS} for details.
  * @property {boolean} [fontEmbed] - Whether to embed used fonts into the SVG.
  * @property {"Letter" | "Legal" | "Tabloid" | "Ledger" | "A0" | "A1" | "A2" | "A3" | "A4" | "A5" | "A6"} [pdfPaperFormat] - If set, make a PDF of the given size, instead of scaling it to the diagram.
@@ -576,14 +545,6 @@ async function renderMermaid(
     const mermaidUrl = await interceptor.fileUrlToInterceptUrl(
       url.pathToFileURL(mermaidESMPath),
     );
-    const zenumlUrl = await interceptor.fileUrlToInterceptUrl(
-      url.pathToFileURL(zenumlESMPath),
-    );
-    const tidyTreeESMUrl = tidyTreeESMPath
-      ? await interceptor.fileUrlToInterceptUrl(
-          url.pathToFileURL(tidyTreeESMPath),
-        )
-      : undefined;
     const browserUtilsUrl = await interceptor.fileUrlToInterceptUrl(
       url.pathToFileURL(browserUtilsPath),
     );
@@ -593,18 +554,6 @@ async function renderMermaid(
 
     const cssImports = [
       ...Object.entries({
-        "@fortawesome/fontawesome-free/css/brands.css": {
-          allowParentDirectoryLevel: 1,
-        },
-        "@fortawesome/fontawesome-free/css/regular.css": {
-          allowParentDirectoryLevel: 1,
-        },
-        "@fortawesome/fontawesome-free/css/solid.css": {
-          allowParentDirectoryLevel: 1,
-        },
-        "@fortawesome/fontawesome-free/css/fontawesome.css": {
-          allowParentDirectoryLevel: 1,
-        },
         "@fontsource-variable/recursive/index.css": {
           allowParentDirectoryLevel: 0,
         },
@@ -614,7 +563,6 @@ async function renderMermaid(
         "@fontsource/open-sans/400-italic.css": {
           allowParentDirectoryLevel: 0,
         },
-        "katex/dist/katex.css": { allowParentDirectoryLevel: 1 },
       }).map(([cssImport, { allowParentDirectoryLevel }]) => ({
         cssUrl: new URL(resolve(cssImport, import.meta.url)),
         allowParentDirectoryLevel,
@@ -679,23 +627,12 @@ async function renderMermaid(
           svgId,
           resolvedIconPacks,
           mermaidUrl,
-          zenumlUrl,
-          tidyTreeESMUrl,
         },
       ) => {
-        /** @type {typeof import('mermaid')} */
+        /** @type {typeof import('@mermaid-js/mermaid-max')} */
         const { default: mermaid } = await import(mermaidUrl);
-        /** @type {typeof import('@mermaid-js/mermaid-zenuml')} */
-        const { default: zenuml } = await import(zenumlUrl);
-        // @ts-ignore -- @mermaid-js/layout-tidy-tree is an optionalDependency and might not be installed
-        /** @type {typeof import('@mermaid-js/layout-tidy-tree') | {default: undefined}} */
-        const { default: tidyTree } = tidyTreeESMUrl
-          ? await import(tidyTreeESMUrl)
-          : { default: undefined };
         await Promise.all(Array.from(document.fonts, (font) => font.load()));
 
-        await mermaid.registerExternalDiagrams([zenuml]);
-        mermaid.registerLayoutLoaders(tidyTree ?? []);
         // lazy load icon packs
         mermaid.registerIconPacks(
           Object.entries(resolvedIconPacks).map(([packName, packUrl]) => {
@@ -762,8 +699,6 @@ async function renderMermaid(
         svgId,
         resolvedIconPacks,
         mermaidUrl,
-        zenumlUrl,
-        tidyTreeESMUrl,
       },
     );
 

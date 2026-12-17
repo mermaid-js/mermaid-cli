@@ -267,7 +267,7 @@ describe("mermaid-cli", () => {
     async () => {
       await expect(
         compileDiagram("test-negative", "invalid.expect-error.mmd", "svg"),
-      ).rejects.toThrow("Error: Parse error on line 2:");
+      ).rejects.toThrow("MermaidError: Error at line 2");
     },
     timeout,
   );
@@ -566,8 +566,7 @@ describe("mermaid-cli", () => {
       // PNG width is a 4-byte unsigned big-endian integer at byte offset 16
       const width = bytes.readUInt32BE(16);
       const height = bytes.readUInt32BE(20);
-      expect(height).toBe(size);
-      expect(width).toBeLessThanOrEqual(size);
+      expect(Math.max(width, height)).toBe(size);
     },
     timeout,
   );
@@ -865,33 +864,30 @@ describe("NodeJS API (import ... from '@mermaid-js/mermaid-cli')", () => {
     );
 
     test("should embed fonts into SVG", async () => {
-      const mmdInput = String.raw`flowchart TD
-    FontAwesome([fa:fa-car fa:fa-plane fa:fa-bicycle])`;
-      const result = await renderMermaid(browser, mmdInput, "svg");
+      const result = await renderMermaid(
+        browser,
+        "flowchart TD\n  A-->B",
+        "svg",
+        {
+          mermaidConfig: { theme: "redux" },
+        },
+      );
       expectBytesAreFormat(result.data, "svg");
       const svg = new TextDecoder().decode(result.data);
       expect(svg).toContain('url("data:font/woff2');
-      expect(svg).toContain(".fa-car");
-    });
-
-    test("should embed base Font Awesome CSS for brand icons", async () => {
-      // Brand icon rules live in `brands.css`, but the `.fab { font-family }`
-      // and `::before { content }` rules live in `fontawesome.css`.
-      const mmdInput = String.raw`flowchart TD
-    FontAwesome([fab:fa-github])`;
-      const result = await renderMermaid(browser, mmdInput, "svg");
-      expectBytesAreFormat(result.data, "svg");
-      const svg = new TextDecoder().decode(result.data);
-      expect(svg).toContain('url("data:font/woff2');
-      expect(svg).toContain(".fa-html5");
+      expect(svg).toContain("Recursive Variable");
     });
 
     test("should not embed fonts into SVG if fontEmbed: false", async () => {
-      const mmdInput = String.raw`flowchart TD
-    FontAwesome([fa:fa-car fa:fa-plane fa:fa-bicycle])`;
-      const result = await renderMermaid(browser, mmdInput, "svg", {
-        fontEmbed: false,
-      });
+      const result = await renderMermaid(
+        browser,
+        "flowchart TD\n  A-->B",
+        "svg",
+        {
+          mermaidConfig: { theme: "redux" },
+          fontEmbed: false,
+        },
+      );
       expectBytesAreFormat(result.data, "svg");
       const decoder = new TextDecoder();
       expect(decoder.decode(result.data)).not.toContain('url("data:font/woff2');
