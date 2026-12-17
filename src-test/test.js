@@ -777,6 +777,16 @@ describe("NodeJS API (import ... from '@mermaid-js/mermaid-cli')", () => {
       }
     });
 
+    test("should render Font Awesome icons", async () => {
+      const { data } = await renderMermaid(
+        browser,
+        "flowchart TD\n  A[fa:fa-car fab:fa-github far:fa-bell fas:fa-ban]",
+        "svg",
+      );
+      const svg = new TextDecoder().decode(data);
+      expect(svg.match(/<path/g)).toHaveLength(4);
+    });
+
     test("should return title/desc from mmd", async () => {
       const mmdInput =
         "graph TD;\n    accTitle: Hi\n    accDescr: World\n    nA-->B;\n";

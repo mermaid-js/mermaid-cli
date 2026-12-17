@@ -21,6 +21,18 @@ const browserUtilsPath = url.fileURLToPath(
   resolve("./browser/fontEmbedder.js", import.meta.url),
 );
 
+const fontAwesomeIconPacks = Object.fromEntries(
+  Object.entries({
+    fa: "solid",
+    fas: "solid",
+    fab: "brands",
+    far: "regular",
+  }).map(([name, style]) => [
+    name,
+    new URL(resolve(`@iconify-json/fa7-${style}/icons.json`, import.meta.url)),
+  ]),
+);
+
 /**
  * Prints an error to stderr, then closes with exit code 1
  *
@@ -489,7 +501,7 @@ async function cli() {
  * @property {boolean} [fontEmbed] - Whether to embed used fonts into the SVG.
  * @property {"Letter" | "Legal" | "Tabloid" | "Ledger" | "A0" | "A1" | "A2" | "A3" | "A4" | "A5" | "A6"} [pdfPaperFormat] - If set, make a PDF of the given size, instead of scaling it to the diagram.
  * @property {string} [svgId] - The id attribute for the SVG element to be rendered.
- * @property {Record<string, URL>} [iconPacks] - Icon packages to use.
+ * @property {Record<string, URL>} [iconPacks] - Icon packages to use, in addition to Font Awesome (`fa`, `fas`, `fab`, `far`).
  */
 
 /**
@@ -600,6 +612,7 @@ async function renderMermaid(
       }),
     );
 
+    iconPacks = { ...fontAwesomeIconPacks, ...iconPacks };
     const resolvedIconPacks = Object.fromEntries(
       await Promise.all(
         Object.entries(iconPacks).map(async ([name, url]) => {

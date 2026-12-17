@@ -45,6 +45,8 @@ mmdc -i input.mmd -o output.png -t dark -b transparent
 - Icon packs installed via `npm install`, e.g. [@iconify-json/logos](https://www.npmjs.com/package/@iconify-json/logos). These can be used via the `--iconPacks @iconify-json/logos`.
 - Icon packs accessible via URI. These can either be URLs or local `file://` URIs to local files. For example, to download the above [@iconify-json/logos](https://www.npmjs.com/package/@iconify-json/logos) package from a CDN like [jsDelivr](https://www.jsdelivr.com/), you can do `--iconPacksAndUrls logos#https://cdn.jsdelivr.net/npm/@iconify-json/logos@1.2.14/icons.json`.
 
+Font Awesome icons (`fa:`, `fas:`, `fab:` and `far:`) are included by default.
+
 ### Selecting the size of the created file
 
 The `--size` value can be used to attempt to create a PNG of the given size,
