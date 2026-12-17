@@ -691,6 +691,9 @@ async function renderMermaid(
         // see https://www.w3.org/TR/SVG11/struct.html#DescriptionAndTitleElements
         if (svg.firstChild instanceof SVGTitleElement) {
           title = svg.firstChild.textContent;
+        } else {
+          // Bug in Mermaid v13.0.0, the `auto` theme makes `<style>` the first child instead of `<title>`
+          title = svg.querySelector(":scope > title")?.textContent ?? null;
         }
         /** SVG description. According to SVG spec, we should use the first one we find */
         let desc = null;
@@ -699,6 +702,7 @@ async function renderMermaid(
             desc = svgNode.textContent;
           }
         }
+
         return {
           title,
           desc,

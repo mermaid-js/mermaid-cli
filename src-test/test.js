@@ -787,13 +787,19 @@ describe("NodeJS API (import ... from '@mermaid-js/mermaid-cli')", () => {
       expect(svg.match(/<path/g)).toHaveLength(4);
     });
 
-    test("should return title/desc from mmd", async () => {
-      const mmdInput =
-        "graph TD;\n    accTitle: Hi\n    accDescr: World\n    nA-->B;\n";
-      const result = await renderMermaid(browser, mmdInput, "svg");
-      expect(result).toMatchObject({ title: "Hi", desc: "World" });
-      expectBytesAreFormat(result.data, "svg");
-    });
+    // the `auto` theme adds a `<style>` before the `<title>`
+    test.each(["default", "auto"])(
+      "should return title/desc from mmd with theme %s",
+      async (theme) => {
+        const mmdInput =
+          "graph TD;\n    accTitle: Hi\n    accDescr: World\n    nA-->B;\n";
+        const result = await renderMermaid(browser, mmdInput, "svg", {
+          mermaidConfig: { theme },
+        });
+        expect(result).toMatchObject({ title: "Hi", desc: "World" });
+        expectBytesAreFormat(result.data, "svg");
+      },
+    );
 
     test(
       "should show Iconify icon packs",
