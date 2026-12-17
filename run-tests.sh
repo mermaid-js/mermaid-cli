@@ -44,19 +44,6 @@ for format in "svg" "png"; do
     -o "$outputFileName"
 done
 
-# Test if passing CSS styles works
-for format in "svg" "png"; do
-  # must have different names, since we convert .svg to .png for percy upload
-  outputFileName="/data/$INPUT_DATA/flowchart1-with-css-${format}.${format}"
-
-  docker run --rm -v $(pwd):/data $IMAGETAG \
-    -i /data/$INPUT_DATA/flowchart1.mmd \
-    --configFile "/data/$config_noUseMaxWidth" \
-    --cssFile /data/$INPUT_DATA/flowchart1.css \
-    --size 1024 \
-    -o "$outputFileName"
-done
-
 # Test if passing custom Iconify icons work
 outputFileName="/data/$INPUT_DATA/architecture-diagram-logos-with-icons.png"
 docker run --rm \

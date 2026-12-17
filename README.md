@@ -45,25 +45,6 @@ mmdc -i input.mmd -o output.png -t dark -b transparent
 - Icon packs installed via `npm install`, e.g. [@iconify-json/logos](https://www.npmjs.com/package/@iconify-json/logos). These can be used via the `--iconPacks @iconify-json/logos`.
 - Icon packs accessible via URI. These can either be URLs or local `file://` URIs to local files. For example, to download the above [@iconify-json/logos](https://www.npmjs.com/package/@iconify-json/logos) package from a CDN like [jsDelivr](https://www.jsdelivr.com/), you can do `--iconPacksAndUrls logos#https://cdn.jsdelivr.net/npm/@iconify-json/logos@1.2.14/icons.json`.
 
-### Animating an SVG file with custom CSS
-
-The `--cssFile` option can be used to inline some custom CSS. It's passed to [Mermaid's `themeCSS` config option](https://mermaid.js.org/config/schema-docs/config.html#themecss).
-
-Please see [./test-positive/flowchart1.css](test-positive/flowchart1.css) for an example of a CSS file that has animations.
-
-**Warning**: Inline CSS files may be blocked by your browser, depending on the [HTTP Content-Security-Policy header](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Security-Policy) of the website that hosts your SVG.
-
-```sh
-mmdc --input test-positive/flowchart1.mmd --cssFile test-positive/flowchart1.css -o docs/animated-flowchart.svg
-```
-
-<details>
-  <summary>Example output: docs/animated-flowchart.svg</summary>
-
-![docs/animated-flowchart.svg](docs/animated-flowchart.svg)
-
-</details>
-
 ### Selecting the size of the created file
 
 The `--size` value can be used to attempt to create a PNG of the given size,

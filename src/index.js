@@ -249,10 +249,6 @@ async function cli() {
       "JSON configuration file for mermaid.",
     )
     .option(
-      "-C, --cssFile <cssFile>",
-      "CSS file for the page, used as Mermaid's `themeCSS`",
-    )
-    .option(
       "-I, --svgId <svgId>",
       "The id attribute for the SVG element to be rendered.",
     )
@@ -384,7 +380,6 @@ async function cli() {
     outputFormat,
     backgroundColor,
     configFile,
-    cssFile,
     svgId,
     puppeteerConfigFile,
     scale,
@@ -474,21 +469,6 @@ async function cli() {
       puppeteerConfig,
       JSON.parse(fs.readFileSync(puppeteerConfigFile, "utf-8")),
     );
-  }
-
-  // check cssFile
-  if (cssFile) {
-    if (!fs.existsSync(cssFile)) {
-      error(`CSS file "${cssFile}" doesn't exist`);
-    }
-    if (Object.hasOwn(mermaidConfig, "themeCSS")) {
-      warn(
-        `Overriding existing themeCSS in mermaidConfig with CSS from "${cssFile}"`,
-      );
-    }
-    mermaidConfig = Object.assign(mermaidConfig, {
-      themeCSS: fs.readFileSync(cssFile, "utf-8"),
-    });
   }
 
   await run(input, output, {
