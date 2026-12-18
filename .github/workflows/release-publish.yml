@@ -37,28 +37,18 @@ jobs:
         # throws an error if package-lock.json is out-of-date
         # `npm ci` automatically builds the package
         run: npm ci
-      - name: Install GitVersion
-        uses: gittools/actions/gitversion/setup@7417b1089e2c7de93510f1901d656ddf60bb024f # v4.7.0
-        with:
-          versionSpec: "6.x"
-
-      - name: Use GitVersion
-        id: gitversion # step id used as reference for output values
-        uses: gittools/actions/gitversion/execute@7417b1089e2c7de93510f1901d656ddf60bb024f # v4.7.0
-
       - name: Get release version
-        run: echo "RELEASE_VERSION=${{ steps.gitversion.outputs.semVer }}" >> $GITHUB_ENV
+        env:
+          release_tag: ${{ github.event.release.tag_name }}
+        run: |
+          echo "RELEASE_VERSION=$release_tag" >> "$GITHUB_ENV"
+          echo "RELEASE_MAJOR=${release_tag%%.*}" >> "$GITHUB_ENV"
 
       - name: Prepare release
         env:
           release_tag: ${{ github.event.release.tag_name }}
         run: |
           old_release_tag_ref="$(git rev-parse "refs/tags/$release_tag")"
-
-          if [ "$release_tag" != "$RELEASE_VERSION" ]; then
-            echo "Release tag '$release_tag' does not match version '$RELEASE_VERSION'"
-            exit 1
-          fi
 
           npm version \
             --allow-same-version \
@@ -78,7 +68,7 @@ jobs:
         run: npm publish --access public --tag "$NPM_DIST_TAG"
         env:
           # e.g. `latest-v11`
-          NPM_DIST_TAG: ${{ env.IS_LATEST == 'true' && 'latest' || format('backport-v{0}', steps.gitversion.outputs.major) }}
+          NPM_DIST_TAG: ${{ env.IS_LATEST == 'true' && 'latest' || format('backport-v{0}', env.RELEASE_MAJOR) }}
 
       - name: The job has failed
         if: ${{ failure() }}
@@ -118,10 +108,10 @@ jobs:
           # empty lines (i.e. when IS_LATEST is false) are ignored
           tags: |
             ${{env.DOCKER_IO_REPOSITORY}}:${{env.RELEASE_VERSION}}
-            ${{env.DOCKER_IO_REPOSITORY}}:${{steps.gitversion.outputs.major}}
+            ${{env.DOCKER_IO_REPOSITORY}}:${{env.RELEASE_MAJOR}}
             ${{env.IS_LATEST == 'true' && format('{0}:latest', env.DOCKER_IO_REPOSITORY) || ''}}
             ghcr.io/${{env.GITHUB_REPOSITORY_LOWER_CASE}}/${{env.IMAGENAME}}:${{env.RELEASE_VERSION}}
-            ghcr.io/${{env.GITHUB_REPOSITORY_LOWER_CASE}}/${{env.IMAGENAME}}:${{steps.gitversion.outputs.major}}
+            ghcr.io/${{env.GITHUB_REPOSITORY_LOWER_CASE}}/${{env.IMAGENAME}}:${{env.RELEASE_MAJOR}}
             ${{env.IS_LATEST == 'true' && format('ghcr.io/{0}/{1}:latest', env.GITHUB_REPOSITORY_LOWER_CASE, env.IMAGENAME) || ''}}
 
       - name: Post deployment tests
