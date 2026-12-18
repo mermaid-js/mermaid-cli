@@ -30,6 +30,7 @@
   },
   "dependencies": {
     "@fontsource-variable/recursive": "^5.3.0",
+    "@fontsource/arimo": "^5.3.1",
     "@fontsource/open-sans": "^5.3.0",
     "@iconify-json/fa7-brands": "^1.2.4",
     "@iconify-json/fa7-regular": "^1.2.3",

@@ -569,6 +569,18 @@ async function renderMermaid(
         "@fontsource-variable/recursive/index.css": {
           allowParentDirectoryLevel: 0,
         },
+        "@fontsource/arimo/400.css": {
+          allowParentDirectoryLevel: 0,
+        },
+        "@fontsource/arimo/400-italic.css": {
+          allowParentDirectoryLevel: 0,
+        },
+        "@fontsource/arimo/700.css": {
+          allowParentDirectoryLevel: 0,
+        },
+        "@fontsource/arimo/700-italic.css": {
+          allowParentDirectoryLevel: 0,
+        },
         "@fontsource/open-sans/400.css": {
           allowParentDirectoryLevel: 0,
         },

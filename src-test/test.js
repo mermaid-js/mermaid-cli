@@ -894,6 +894,21 @@ describe("NodeJS API (import ... from '@mermaid-js/mermaid-cli')", () => {
       expect(svg).toContain("Recursive Variable");
     });
 
+    test(
+      "should embed Arimo into SVG for the default theme",
+      async () => {
+        const { data } = await renderMermaid(
+          browser,
+          "flowchart TD\n  A-->B",
+          "svg",
+        );
+        const svg = new TextDecoder().decode(data);
+        expect(svg).toContain('url("data:font/woff2');
+        expect(svg).toContain("font-family: Arimo");
+      },
+      timeout,
+    );
+
     test("should not embed fonts into SVG if fontEmbed: false", async () => {
       const result = await renderMermaid(
         browser,
