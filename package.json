@@ -60,7 +60,7 @@
     "puppeteer": "^25.0.0",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.59.3",
-    "vite": "^6.0.2"
+    "vite": "^6.4.6"
   },
   "files": [
     "src/",
