@@ -125,7 +125,7 @@ function parseCommanderFloat(value, _unused) {
 }
 
 /**
- * @param {boolean?} quiet - Controls log level.
+ * @param {boolean} quiet - Controls log level.
  * @returns {Record<'info' | 'warn', (message: string) => void>}
  */
 function logger(quiet = false) {
