@@ -430,6 +430,9 @@ async function cli() {
   /** @type {import("@mermaid-js/mermaid-max").MaxInitializeConfig} */
   let mermaidConfig = {
     theme,
+    output: {
+      cssVariables: undefined,
+    },
     htmlLabels: undefined,
   };
   if (configFile) {
@@ -439,15 +442,26 @@ async function cli() {
       JSON.parse(fs.readFileSync(configFile, "utf-8")),
     );
   }
-  if (
-    mermaidConfig.htmlLabels === undefined &&
-    mermaidConfig.securityLevel === undefined &&
-    (outputFormat === "png" || outputFormat === "pdf")
-  ) {
-    warn(
-      "Setting htmlLabels to true for PNG or PDF output. You can explicitly pass 'htmlLabels: false' to disable this.",
-    );
-    mermaidConfig.htmlLabels = true;
+  if (outputFormat === "png" || outputFormat === "pdf") {
+    if (
+      mermaidConfig.htmlLabels === undefined &&
+      mermaidConfig.securityLevel === undefined
+    ) {
+      warn(
+        "Setting htmlLabels to true for PNG or PDF output. You can explicitly pass 'htmlLabels: false' to disable this.",
+      );
+      mermaidConfig.htmlLabels = true;
+    }
+  } else if (outputFormat === "svg") {
+    if (mermaidConfig?.output?.cssVariables === undefined) {
+      warn(
+        "Setting output.cssVariables to false for better compatibility with SVG programs. You can explicitly pass 'output: { cssVariables: false }' to disable this.",
+      );
+      if (!mermaidConfig.output) {
+        mermaidConfig.output = {};
+      }
+      mermaidConfig.output.cssVariables = false;
+    }
   }
 
   let puppeteerConfig = /** @type {import('puppeteer').LaunchOptions} */ ({
