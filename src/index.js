@@ -427,13 +427,27 @@ async function cli() {
   }
 
   // check config files
-  let mermaidConfig = { theme };
+  /** @type {import("@mermaid-js/mermaid-max").MaxInitializeConfig} */
+  let mermaidConfig = {
+    theme,
+    htmlLabels: undefined,
+  };
   if (configFile) {
     checkConfigFile(configFile);
     mermaidConfig = Object.assign(
       mermaidConfig,
       JSON.parse(fs.readFileSync(configFile, "utf-8")),
     );
+  }
+  if (
+    mermaidConfig.htmlLabels === undefined &&
+    mermaidConfig.securityLevel === undefined &&
+    (outputFormat === "png" || outputFormat === "pdf")
+  ) {
+    warn(
+      "Setting htmlLabels to true for PNG or PDF output. You can explicitly pass 'htmlLabels: false' to disable this.",
+    );
+    mermaidConfig.htmlLabels = true;
   }
 
   let puppeteerConfig = /** @type {import('puppeteer').LaunchOptions} */ ({
@@ -674,12 +688,14 @@ async function renderMermaid(
         );
         mermaid.initialize({ startOnLoad: false, ...mermaidConfig });
         // should throw an error if mmd diagram is invalid
-        const { svg: svgText } = await mermaid.render(
+        const { svg: svgText, bindFunctions } = await mermaid.render(
           svgId || "my-svg",
           definition,
           container,
         );
         container.innerHTML = svgText;
+        // Required for some plugins
+        bindFunctions?.(container);
 
         const svg = container.getElementsByTagName?.("svg")?.[0];
         if (svg?.style) {

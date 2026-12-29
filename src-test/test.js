@@ -923,5 +923,19 @@ describe("NodeJS API (import ... from '@mermaid-js/mermaid-cli')", () => {
       const decoder = new TextDecoder();
       expect(decoder.decode(result.data)).not.toContain('url("data:font/woff2');
     });
+
+    test("should support HTML labels if set", async () => {
+      const result = await renderMermaid(
+        browser,
+        'flowchart TD\n  A["<ruby>東 <rp>(</rp><rt>とう</rt><rp>)</rp>京 <rp>(</rp><rt>きょう</rt><rp>)</rp></ruby>"]',
+        "svg",
+        {
+          mermaidConfig: { htmlLabels: true },
+        },
+      );
+      expectBytesAreFormat(result.data, "svg");
+      const decoder = new TextDecoder();
+      expect(decoder.decode(result.data)).toContain("<ruby>");
+    });
   });
 });
