@@ -45,15 +45,6 @@ const error = (message) => {
 };
 
 /**
- * Prints a warning to stderr.
- *
- * @param {string} message - The message to print to `stderr`.
- */
-const warn = (message) => {
-  console.warn(chalk.yellow(`\n${message}\n`));
-};
-
-/**
  * Checks if the given file exists.
  *
  * @param {string} file - The file to check.
@@ -131,6 +122,22 @@ function parseCommanderFloat(value, _unused) {
     throw new InvalidArgumentError("Not a positive number.");
   }
   return parsedValue;
+}
+
+/**
+ * @param {boolean?} quiet - Controls log level.
+ * @returns {Record<'info' | 'warn', (message: string) => void>}
+ */
+function logger(quiet = false) {
+  return quiet
+    ? {
+        info: () => {},
+        warn: () => {},
+      }
+    : {
+        info: (message) => console.log(message),
+        warn: (message) => console.warn(chalk.yellow(message)),
+      };
 }
 
 /**
@@ -372,6 +379,8 @@ async function cli() {
     artefacts,
     jobs,
   } = options;
+
+  const { warn } = logger(quiet);
 
   // check input file
   if (!input) {
@@ -909,16 +918,7 @@ async function run(
     artefacts,
   } = {},
 ) {
-  /**
-   * Logs the given message to stdout, unless `quiet` is set to `true`.
-   *
-   * @param {string} message - The message to maybe log.
-   */
-  const info = (message) => {
-    if (!quiet) {
-      console.info(message);
-    }
-  };
+  const { info, warn } = logger(quiet);
 
   // TODO: should we use a Markdown parser like remark instead of rolling our own parser?
   const mermaidChartsInMarkdown =
