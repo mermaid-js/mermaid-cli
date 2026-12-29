@@ -430,10 +430,6 @@ async function cli() {
   /** @type {import("@mermaid-js/mermaid-max").MaxInitializeConfig} */
   let mermaidConfig = {
     theme,
-    output: {
-      cssVariables: undefined,
-    },
-    htmlLabels: undefined,
   };
   if (configFile) {
     checkConfigFile(configFile);
@@ -441,27 +437,6 @@ async function cli() {
       mermaidConfig,
       JSON.parse(fs.readFileSync(configFile, "utf-8")),
     );
-  }
-  if (outputFormat === "png" || outputFormat === "pdf") {
-    if (
-      mermaidConfig.htmlLabels === undefined &&
-      mermaidConfig.securityLevel === undefined
-    ) {
-      warn(
-        "Setting htmlLabels to true for PNG or PDF output. You can explicitly pass 'htmlLabels: false' to disable this.",
-      );
-      mermaidConfig.htmlLabels = true;
-    }
-  } else if (outputFormat === "svg") {
-    if (mermaidConfig?.output?.cssVariables === undefined) {
-      warn(
-        "Setting output.cssVariables to false for better compatibility with SVG programs. You can explicitly pass 'output: { cssVariables: false }' to disable this.",
-      );
-      if (!mermaidConfig.output) {
-        mermaidConfig.output = {};
-      }
-      mermaidConfig.output.cssVariables = false;
-    }
   }
 
   let puppeteerConfig = /** @type {import('puppeteer').LaunchOptions} */ ({
@@ -929,7 +904,7 @@ async function run(
     puppeteerConfig = {},
     quiet = false,
     outputFormat,
-    parseMMDOptions,
+    parseMMDOptions: { mermaidConfig = {}, ...parseMMDOptions } = {},
     limiter = (x, ...args) => x(...args),
     artefacts,
   } = {},
@@ -977,6 +952,28 @@ async function run(
       throw new Error('Output format must be one of "svg", "png" or "pdf"');
     }
 
+    if (outputFormat === "png" || outputFormat === "pdf") {
+      if (
+        mermaidConfig.htmlLabels === undefined &&
+        mermaidConfig.securityLevel === undefined
+      ) {
+        warn(
+          "Setting htmlLabels to true for PNG or PDF output. You can explicitly pass 'htmlLabels: false' to disable this.",
+        );
+        mermaidConfig.htmlLabels = true;
+      }
+    } else if (outputFormat === "svg") {
+      if (mermaidConfig?.output?.cssVariables === undefined) {
+        warn(
+          "Setting output.cssVariables to false for better compatibility with SVG programs. You can explicitly pass 'output: { cssVariables: true }' to disable this.",
+        );
+        if (!mermaidConfig.output) {
+          mermaidConfig.output = {};
+        }
+        mermaidConfig.output.cssVariables = false;
+      }
+    }
+
     const definition = await getInputData(input);
     if (input && /\.(md|markdown)$/.test(input)) {
       if (output === "/dev/stdout") {
@@ -1018,7 +1015,10 @@ async function run(
               browser,
               mermaidDefinition,
               outputFormat,
-              parseMMDOptions,
+              {
+                mermaidConfig,
+                ...parseMMDOptions,
+              },
             );
             await fs.promises.writeFile(outputFile, data);
             info(` ✅ ${outputFileRelative}`);
@@ -1063,12 +1063,10 @@ async function run(
     } else {
       info("Generating single mermaid chart");
       browser ??= await puppeteer.launch(puppeteerConfig);
-      const { data } = await renderMermaid(
-        browser,
-        definition,
-        outputFormat,
-        parseMMDOptions,
-      );
+      const { data } = await renderMermaid(browser, definition, outputFormat, {
+        mermaidConfig,
+        ...parseMMDOptions,
+      });
       if (output === "/dev/stdout") {
         await promisify(process.stdout.write).call(process.stdout, data);
       } else {
