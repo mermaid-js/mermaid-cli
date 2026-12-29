@@ -690,7 +690,7 @@ async function renderMermaid(
         if (svg?.style) {
           svg.style.backgroundColor = backgroundColor;
         } else {
-          warn("svg not found. Not applying background color.");
+          console.warn("svg not found. Not applying background color.");
         }
         if (size) {
           // If the SVG has a maxWidth, set it to 4K resolution
