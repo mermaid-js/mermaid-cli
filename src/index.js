@@ -7,7 +7,7 @@ import path from "path";
 import pLimit from "p-limit";
 import puppeteer from "puppeteer";
 import url from "url";
-import { promisify } from "node:util";
+import { promisify, stripVTControlCharacters } from "node:util";
 import { version } from "./version.js";
 import { Interceptor } from "./puppeteerIntercept.js";
 
@@ -135,9 +135,21 @@ function logger(quiet = false) {
         warn: () => {},
       }
     : {
-        info: (message) => console.log(message),
-        warn: (message) => console.warn(chalk.yellow(message)),
+        info: (message) => console.log(stripVTControlCharacters(message)),
+        warn: (message) =>
+          console.warn(chalk.yellow(stripVTControlCharacters(message))),
       };
+}
+
+/**
+ * @param {string} prefix - The prefix to prepend to each warning message.
+ * @param {import("@mermaid-js/mermaid-max").Warning[]} warnings - The list of warnings to stringify.
+ * @return {string} The stringified warnings.
+ */
+function stringifyWarnings(prefix, warnings) {
+  return warnings
+    .map((w) => `${prefix}: warning ${w.code}: ${w.message}`)
+    .join("\n");
 }
 
 /**
@@ -523,7 +535,7 @@ async function cli() {
  * @param {string} definition - Mermaid diagram definition
  * @param {"svg" | "png" | "pdf"} outputFormat - Mermaid output format.
  * @param {ParseMDDOptions} [opt] - Options, see {@link ParseMDDOptions} for details.
- * @returns {Promise<{title: string | null, desc: string | null, data: Uint8Array}>} The output file in bytes,
+ * @returns {Promise<{title: string | null, desc: string | null, data: Uint8Array, warnings: import("@mermaid-js/mermaid-max").Warning[]}>} The output file in bytes,
  * with optional metadata.
  */
 async function renderMermaid(
@@ -686,11 +698,11 @@ async function renderMermaid(
         );
         mermaid.initialize({ startOnLoad: false, ...mermaidConfig });
         // should throw an error if mmd diagram is invalid
-        const { svg: svgText, bindFunctions } = await mermaid.render(
-          svgId || "my-svg",
-          definition,
-          container,
-        );
+        const {
+          svg: svgText,
+          bindFunctions,
+          warnings,
+        } = await mermaid.render(svgId || "my-svg", definition, container);
         container.innerHTML = svgText;
         // Required for some plugins
         bindFunctions?.(container);
@@ -732,6 +744,7 @@ async function renderMermaid(
         return {
           title,
           desc,
+          warnings,
         };
       },
       {
@@ -1011,7 +1024,7 @@ async function run(
 
         const imagePromise = limiter(
           async (browser, outputFormat) => {
-            const { title, desc, data } = await renderMermaid(
+            const { title, desc, data, warnings } = await renderMermaid(
               browser,
               mermaidDefinition,
               outputFormat,
@@ -1021,7 +1034,14 @@ async function run(
               },
             );
             await fs.promises.writeFile(outputFile, data);
-            info(` ✅ ${outputFileRelative}`);
+            if (warnings.length) {
+              info(
+                ` ⚠️ ${outputFileRelative} completed with ${warnings.length} warnings.`,
+              );
+              warn(stringifyWarnings(output, warnings));
+            } else {
+              info(` ✅ ${outputFileRelative}`);
+            }
 
             return {
               url: outputFileRelative,
@@ -1063,14 +1083,24 @@ async function run(
     } else {
       info("Generating single mermaid chart");
       browser ??= await puppeteer.launch(puppeteerConfig);
-      const { data } = await renderMermaid(browser, definition, outputFormat, {
-        mermaidConfig,
-        ...parseMMDOptions,
-      });
+      const { data, warnings } = await renderMermaid(
+        browser,
+        definition,
+        outputFormat,
+        {
+          mermaidConfig,
+          ...parseMMDOptions,
+        },
+      );
       if (output === "/dev/stdout") {
         await promisify(process.stdout.write).call(process.stdout, data);
       } else {
         await fs.promises.writeFile(output, data);
+        if (warnings.length) {
+          warn(
+            `⚠️ ${output} completed with ${warnings.length} warnings.\n${stringifyWarnings(output, warnings)}`,
+          );
+        }
       }
     }
   } finally {
