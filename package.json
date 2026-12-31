@@ -42,7 +42,7 @@
     "p-limit": "^7.0.0"
   },
   "peerDependencies": {
-    "puppeteer": "^25.0.0"
+    "puppeteer": "^26.3.0"
   },
   "devDependencies": {
     "@commander-js/extra-typings": "^15.0.0",
@@ -55,7 +55,7 @@
     "globals": "^17.6.0",
     "jest": "^30.0.5",
     "prettier": "^3.8.3",
-    "puppeteer": "^25.0.0",
+    "puppeteer": "^26.3.0",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.59.3",
     "vite": "^6.0.2"
