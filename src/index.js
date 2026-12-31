@@ -974,17 +974,20 @@ async function run(
         warn(
           "Setting htmlLabels to true for PNG or PDF output. You can explicitly pass 'htmlLabels: false' to disable this.",
         );
-        mermaidConfig.htmlLabels = true;
+        mermaidConfig = { ...mermaidConfig, htmlLabels: true };
       }
     } else if (outputFormat === "svg") {
       if (mermaidConfig?.output?.cssVariables === undefined) {
         warn(
           "Setting output.cssVariables to false for better compatibility with SVG programs. You can explicitly pass 'output: { cssVariables: true }' to disable this.",
         );
-        if (!mermaidConfig.output) {
-          mermaidConfig.output = {};
-        }
-        mermaidConfig.output.cssVariables = false;
+        mermaidConfig = {
+          ...mermaidConfig,
+          output: {
+            ...mermaidConfig.output,
+            cssVariables: false,
+          },
+        };
       }
     }
 
