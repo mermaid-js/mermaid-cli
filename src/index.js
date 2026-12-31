@@ -968,6 +968,7 @@ async function run(
     if (outputFormat === "png" || outputFormat === "pdf") {
       if (
         mermaidConfig.htmlLabels === undefined &&
+        mermaidConfig.html?.labels === undefined &&
         mermaidConfig.securityLevel === undefined
       ) {
         warn(
